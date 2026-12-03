@@ -1,34 +1,25 @@
 (function () {
-  const yearEl = document.getElementById("year");
-  if (yearEl) {
-    yearEl.textContent = String(new Date().getFullYear());
-  }
+  const MAX_CHARS = 1000;
+  const WELCOME_TEXT =
+    "Hi! I'm Hanzade's Resume Assistant. Ask me anything about her education at Boğaziçi University, coursework, projects, or technical skills.";
 
-  const chatWidget = document.getElementById("chatWidget");
-  const chatLauncher = document.getElementById("chatLauncher");
-  const chatPanel = document.getElementById("chatPanel");
-  const chatCloseBtn = document.getElementById("chatCloseBtn");
+  const printCvBtn = document.getElementById("printCvBtn");
   const chatResetBtn = document.getElementById("chatResetBtn");
   const chatMessages = document.getElementById("chatMessages");
   const chatForm = document.getElementById("chatForm");
   const chatInput = document.getElementById("chatInput");
   const chatSendBtn = document.getElementById("chatSendBtn");
+  const charCounter = document.getElementById("charCounter");
   const suggestionButtons = document.querySelectorAll(".suggestion-chip");
-  const openChatTriggers = document.querySelectorAll("[data-open-chat]");
-
-  const WELCOME_TEXT =
-    "Hi! I'm Hanzade's AI assistant. Ask me anything about her education at Boğaziçi University, coursework, projects, or technical skills.";
 
   let history = [];
   let isSending = false;
 
-  function setChatOpen(open) {
-    chatWidget.classList.toggle("is-open", open);
-    chatLauncher.setAttribute("aria-expanded", String(open));
-    chatPanel.setAttribute("aria-hidden", String(!open));
-    if (open) {
-      setTimeout(() => chatInput.focus(), 50);
-    }
+  function updateCharCounter() {
+    const len = chatInput.value.length;
+    charCounter.textContent = `${len}/${MAX_CHARS}`;
+    charCounter.classList.toggle("is-near-limit", len >= 850 && len < MAX_CHARS);
+    charCounter.classList.toggle("is-at-limit", len >= MAX_CHARS);
   }
 
   function renderFormattedText(container, text) {
@@ -106,6 +97,7 @@
     isSending = true;
     chatSendBtn.disabled = true;
     chatInput.value = "";
+    updateCharCounter();
 
     appendMessage("user", message);
     const typingBubble = appendTypingIndicator();
@@ -148,19 +140,11 @@
     }
   }
 
-  chatLauncher.addEventListener("click", () => setChatOpen(true));
-  chatCloseBtn.addEventListener("click", () => setChatOpen(false));
-  chatResetBtn.addEventListener("click", resetConversation);
+  if (printCvBtn) {
+    printCvBtn.addEventListener("click", () => window.print());
+  }
 
-  openChatTriggers.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      setChatOpen(true);
-      const prefill = btn.getAttribute("data-prefill");
-      if (prefill) {
-        sendMessage(prefill);
-      }
-    });
-  });
+  chatResetBtn.addEventListener("click", resetConversation);
 
   suggestionButtons.forEach((chip) => {
     chip.addEventListener("click", () => {
@@ -171,16 +155,20 @@
     });
   });
 
+  chatInput.addEventListener("input", updateCharCounter);
+
+  chatInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      sendMessage(chatInput.value);
+    }
+  });
+
   chatForm.addEventListener("submit", (event) => {
     event.preventDefault();
     sendMessage(chatInput.value);
   });
 
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && chatWidget.classList.contains("is-open")) {
-      setChatOpen(false);
-    }
-  });
-
+  updateCharCounter();
   resetConversation();
 })();
